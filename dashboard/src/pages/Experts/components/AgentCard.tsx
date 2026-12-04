@@ -348,6 +348,13 @@ export const AgentCard = memo(function AgentCard({
               {memorySlimming && (
                 <Tag color="processing">{t("experts.memorySlimming")}</Tag>
               )}
+              <BackendFlag config={agent.config} />
+              {agent.kind === "managed" ? null : (
+                <MbtiPersonaTag
+                  value={agent.persona_mbti}
+                  onClick={canManage ? () => setMbtiCatalogOpen(true) : undefined}
+                />
+              )}
               <SharedResourceBadge
                 shared={Boolean(agent.is_shared) && !sharedViewer}
                 owned
