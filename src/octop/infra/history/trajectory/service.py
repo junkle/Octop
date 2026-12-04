@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, replace
@@ -26,6 +27,7 @@ class _ThreadInFlight:
     assistant: TrajectoryEvent | None = None
     usage_target: TrajectoryEvent | None = None
     tools: dict[str, TrajectoryEvent] = field(default_factory=dict)
+    tool_started_ts: dict[str, float] = field(default_factory=dict)
     dirty_tools: set[str] = field(default_factory=set)
     #: Synthetic ASSISTANT "(tool call only)" already emitted for the current tool burst.
     tool_call_only: bool = False
@@ -53,12 +55,19 @@ class TrajectoryService:
         self._inflight: dict[str, _ThreadInFlight] = {}
         self._metrics_cache: dict[str, _CachedMetrics] = {}
         self._fk_fails: dict[str, int] = {}
+        # Turns run concurrently and their writes are off the event loop.
+        # Re-entrant: a user chunk finishes the open turn from inside observe.
+        self._write_lock = threading.RLock()
 
     #: Consecutive FK failures per thread before the observer detaches (the
     #: thread row is gone — a dead thread must not spam the log forever).
     _FK_FAIL_DETACH_AFTER = 2
 
     def observe_chunk(self, agent_id: str, thread_id: str, chunk: dict[str, Any]) -> None:
+        with self._write_lock:
+            self._observe_chunk(agent_id, thread_id, chunk)
+
+    def _observe_chunk(self, agent_id: str, thread_id: str, chunk: dict[str, Any]) -> None:
         try:
             events = project_harness_chunk(chunk, agent_id=agent_id, thread_id=thread_id, seq=0)
             for event in events:
@@ -114,9 +123,10 @@ class TrajectoryService:
 
     def replace_store(self, store: TrajectoryStore) -> None:
         """Point append/list at a rebound control-plane pool."""
-        self._store = store
-        self._inflight.clear()
-        self._metrics_cache.clear()
+        with self._write_lock:
+            self._store = store
+            self._inflight.clear()
+            self._metrics_cache.clear()
 
     def list_events(
         self,
@@ -146,13 +156,18 @@ class TrajectoryService:
         Returns true when the row exists. A later call in the same turn does
         not write another copy.
         """
+
+        if not isinstance(text, str) or not text.strip():
+            return False
+        with self._write_lock:
+            return self._record_model_system_prompt(agent_id, thread_id, text)
+
+    def _record_model_system_prompt(self, agent_id: str, thread_id: str, text: str) -> bool:
         from octop.infra.history.trajectory.turn_context import (  # noqa: PLC0415
             MODEL_SYSTEM_LABEL,
             MODEL_SYSTEM_SOURCE,
         )
 
-        if not isinstance(text, str) or not text.strip():
-            return False
         state = self._inflight.setdefault(thread_id, _ThreadInFlight())
         turn_id = state.turn_id
         if state.model_system_text and state.model_system_turn_id == turn_id:
@@ -185,6 +200,10 @@ class TrajectoryService:
         return value
 
     def has_kind(self, thread_id: str, kind: str) -> bool:
+        with self._write_lock:
+            return self._has_kind(thread_id, kind)
+
+    def _has_kind(self, thread_id: str, kind: str) -> bool:
         state = self._inflight.setdefault(thread_id, _ThreadInFlight())
         if kind == "system" and state.system_seen is not None:
             return state.system_seen
@@ -198,12 +217,17 @@ class TrajectoryService:
             yield json.dumps(asdict(event), ensure_ascii=False)
 
     def delete_for_thread(self, thread_id: str) -> int:
-        self._inflight.pop(thread_id, None)
-        self._metrics_cache.pop(thread_id, None)
-        return self._store.delete_for_thread(thread_id)
+        with self._write_lock:
+            self._inflight.pop(thread_id, None)
+            self._metrics_cache.pop(thread_id, None)
+            return self._store.delete_for_thread(thread_id)
 
     def finish_turn(self, thread_id: str, usage: dict[str, Any] | None = None) -> None:
         """Persist final in-flight snapshots and release per-turn aggregation state."""
+        with self._write_lock:
+            self._finish_turn(thread_id, usage)
+
+    def _finish_turn(self, thread_id: str, usage: dict[str, Any] | None = None) -> None:
         state = self._inflight.get(thread_id)
         if state is None:
             return
@@ -225,6 +249,7 @@ class TrajectoryService:
         state.assistant = None
         state.usage_target = None
         state.tools.clear()
+        state.tool_started_ts.clear()
         state.dirty_tools.clear()
         state.tool_call_only = False
         state.last_publish_at.clear()
@@ -277,7 +302,12 @@ class TrajectoryService:
         self._finalize_assistant(event.thread_id, clear_only=True)
 
         if current is not None:
-            merged = _merge_tool(current, event)
+            started_ts = state.tool_started_ts.get(call_id)
+            if started_ts is None and current.ts > 0:
+                started_ts = current.ts
+                if call_id:
+                    state.tool_started_ts[call_id] = started_ts
+            merged = _merge_tool(current, event, started_ts=started_ts)
             state.tools[call_id] = merged
             if "result" in event.payload:
                 self._upsert(merged)
@@ -289,6 +319,8 @@ class TrajectoryService:
         committed = self._commit_new(event)
         if call_id:
             state.tools[call_id] = committed
+            if committed.ts > 0:
+                state.tool_started_ts[call_id] = committed.ts
 
     def _finalize_assistant(self, thread_id: str, *, clear_only: bool = False) -> None:
         state = self._inflight.get(thread_id)
@@ -423,7 +455,12 @@ def _merge_assistant(current: TrajectoryEvent, incoming: TrajectoryEvent) -> Tra
     )
 
 
-def _merge_tool(current: TrajectoryEvent, incoming: TrajectoryEvent) -> TrajectoryEvent:
+def _merge_tool(
+    current: TrajectoryEvent,
+    incoming: TrajectoryEvent,
+    *,
+    started_ts: float | None = None,
+) -> TrajectoryEvent:
     payload = dict(current.payload)
     incoming_payload = incoming.payload
     payload["name"] = _merge_name(
@@ -434,7 +471,11 @@ def _merge_tool(current: TrajectoryEvent, incoming: TrajectoryEvent) -> Trajecto
         payload["args"] = _merge_args(payload.get("args"), incoming_payload.get("args"))
     if "result" in incoming_payload:
         payload["result"] = incoming_payload["result"]
-    start = current.ts if current.ts > 0 else incoming.ts
+    start = (
+        started_ts
+        if started_ts is not None and started_ts > 0
+        else (current.ts if current.ts > 0 else incoming.ts)
+    )
     end = incoming.ts if incoming.ts > 0 else start
     duration = _duration_ms(start, end)
     if duration is not None:
