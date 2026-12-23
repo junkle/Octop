@@ -882,6 +882,7 @@ export default function CloudHostsPage({
     agentId: opsAgentId,
     ensuring: opsEnsuring,
     ensureError: opsExpertError,
+    canCreate: canCreateOps,
   } = useCvmOpsExpert(authorized);
 
   useEffect(() => {
@@ -1451,7 +1452,11 @@ export default function CloudHostsPage({
                   instance={selected}
                   preferredAgentId={opsAgentId}
                   expertEnsuring={opsEnsuring}
-                  expertError={opsExpertError}
+                  expertError={
+                    !canCreateOps && !opsAgentId
+                      ? t("chat.noAssignedExperts")
+                      : opsExpertError
+                  }
                   hidden={!isVisible}
                   onClose={() => setAiOpen(false)}
                 />

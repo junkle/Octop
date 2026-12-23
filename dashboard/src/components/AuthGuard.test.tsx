@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import AuthGuard from "./AuthGuard";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { navAllowed } from "../utils/permissions";
 
 vi.mock("../api/modules/auth", () => ({
   authApi: {
@@ -54,6 +56,44 @@ describe("AuthGuard offline boot", () => {
       screen.getByRole("button", { name: /errors\.retry|Retry|重试/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText("protected-shell")).not.toBeInTheDocument();
+  });
+
+  it("refreshes revoked management grants when the window regains focus", async () => {
+    vi.mocked(getAuthToken).mockReturnValue("tok");
+    vi.mocked(authApi.getAuthStatus).mockResolvedValue({
+      setup_required: false,
+      has_admin: true,
+    } as never);
+    const account = {
+      id: 1,
+      username: "alice",
+      display_name: null,
+      role: "user",
+      locale: "zh",
+    };
+    vi.mocked(authApi.me)
+      .mockResolvedValueOnce({ ...account, permissions: ["experts"] })
+      .mockResolvedValue({ ...account, permissions: [] });
+    function Probe() {
+      return (
+        <div>
+          {navAllowed(useCurrentUser(), "experts")
+            ? "expert-manager"
+            : "chat-only"}
+        </div>
+      );
+    }
+    render(
+      <MemoryRouter>
+        <AuthGuard>
+          <Probe />
+        </AuthGuard>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("expert-manager")).toBeInTheDocument();
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText("chat-only")).toBeInTheDocument();
+    expect(authApi.getAuthStatus).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the authenticated shell mounted across in-app navigations", async () => {

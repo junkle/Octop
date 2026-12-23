@@ -1900,6 +1900,8 @@
     "disableStreamUsageAndRetry": "Turn off live tokens and retry",
     "disableStreamUsageSuccess": "Live token counts are off. Retry the chat.",
     "disableStreamUsageFailed": "Could not turn this off automatically. In model settings, disable “Show live token count in chat”.",
+    "noAssignedExperts": "No experts available. Ask your administrator for access.",
+    "contactExpertAdmin": "Ask your administrator to check this expert.",
     "noAgentsTitle": "No experts yet",
     "noAgentsHint": "Pick a template from the Expert List to create your first AI expert.",
     "noChattableAgentsHint": "None of your experts can chat right now — enable one, or finish its model setup.",

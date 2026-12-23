@@ -17,7 +17,7 @@ from octop.api.common.agent import (
 from octop.api.common.agent_runtime import AgentRuntimeFields, persisted_agent_settings
 from octop.api.common.validators import assert_user_backend_root_dirs
 from octop.api.common.workspace import require_agent_workspace
-from octop.api.deps import current_user, get_server
+from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.agents.experts.avatar import (
     agent_avatar_api_path,
     avatar_etag,
@@ -360,7 +360,7 @@ async def list_agents(
 @router.post("", status_code=201, summary="Create agent")
 async def create_agent(
     body: AgentCreateBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Create a new agent from a template or custom config for the current user."""
@@ -473,7 +473,7 @@ _assert_agent_owner = assert_agent_owner
 async def patch_agent(
     agent_id: str,
     body: AgentPatchBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Partially update agent fields. Owner or admin only."""
@@ -549,7 +549,7 @@ async def patch_agent(
 @router.delete("/{agent_id}", status_code=204, summary="Delete agent")
 async def delete_agent(
     agent_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> None:
     """Permanently remove an agent and its runtime. Owner or admin."""
@@ -565,7 +565,7 @@ async def delete_agent(
 async def upload_agent_avatar(
     agent_id: str,
     file: UploadFile = File(...),  # noqa: B008
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, str]:
     """Store an uploaded image in the agent workspace and set ``icon_url``."""
@@ -618,7 +618,7 @@ async def get_agent_avatar(
 @router.delete("/{agent_id}/avatar", status_code=204, summary="Delete expert avatar")
 async def delete_agent_avatar(
     agent_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> Response:
     """Remove the workspace avatar file and clear ``icon_url``."""
@@ -632,7 +632,7 @@ async def delete_agent_avatar(
 @router.post("/{agent_id}/start", status_code=204, summary="Start agent")
 async def start_agent(
     agent_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> None:
     """Load a stopped agent into the harness runtime."""
@@ -647,7 +647,7 @@ async def start_agent(
 @router.post("/{agent_id}/stop", status_code=204, summary="Stop agent")
 async def stop_agent(
     agent_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> None:
     """Unload agent from harness runtime; persists ``last_state=stopped``."""
@@ -662,7 +662,7 @@ async def stop_agent(
 @router.post("/{agent_id}/reload", status_code=204, summary="Reload agent")
 async def reload_agent(
     agent_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> None:
     """Hot-reload agent config, skills, and MCP connectors without restarting the server."""

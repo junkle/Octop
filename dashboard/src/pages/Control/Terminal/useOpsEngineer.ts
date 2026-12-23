@@ -2,6 +2,8 @@
  * 终端页的运维工程师：进入页面即就绪，终端进程和右侧对话都用这一个 agent。
  */
 import { useEffect, useRef, useState } from "react";
+import { useCurrentUser } from "../../../hooks/useCurrentUser";
+import { navAllowed } from "../../../utils/permissions";
 import type { TFunction } from "i18next";
 
 import {
@@ -54,6 +56,7 @@ function agentFromCreate(result: CreatedOpsEngineer): OctopAgent {
 export function useOpsEngineer(enabled: boolean) {
   const { agents, loading, refresh } = useAgent();
   const [agent, setAgent] = useState<OctopAgent | null>(null);
+  const canCreate = navAllowed(useCurrentUser(), "experts");
   const [ensuring, setEnsuring] = useState(false);
   const [ensureError, setEnsureError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -67,7 +70,7 @@ export function useOpsEngineer(enabled: boolean) {
       setEnsureError(null);
       return;
     }
-    if (!enabled || startedAttempt.current === attempt) return;
+    if (!enabled || !canCreate || startedAttempt.current === attempt) return;
     startedAttempt.current = attempt;
 
     setEnsuring(true);
@@ -84,12 +87,13 @@ export function useOpsEngineer(enabled: boolean) {
       .finally(() => {
         setEnsuring(false);
       });
-  }, [enabled, loading, agents, refresh, attempt]);
+  }, [enabled, loading, agents, refresh, attempt, canCreate]);
 
   return {
     agent,
     ensuring,
-    ensureError,
+    ensureError: canCreate ? ensureError : null,
+    canCreate,
     retry: () => setAttempt((n) => n + 1),
   };
 }

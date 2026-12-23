@@ -348,7 +348,11 @@ export default function AiPanel({
         {agent && <ContextSection ctx={terminalCtx} />}
 
         {!agent ? (
-          ensureError ? (
+          !onEnsureRetry ? (
+            <div className={styles.messagesLoading}>
+              {t("chat.noAssignedExperts")}
+            </div>
+          ) : ensureError ? (
             <GateView
               variant="create"
               onRetry={onEnsureRetry}

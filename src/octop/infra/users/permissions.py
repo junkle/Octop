@@ -67,7 +67,7 @@ def _p(
 
 PERMISSIONS: dict[str, PermissionDef] = {
     # Ungrouped pages. Default-on for new users. Chat is not a permission.
-    "experts": _p("experts", "nav", "专家", "Experts"),
+    "experts": _p("experts", "nav", "专家与团队管理", "Expert and team management"),
     "tasks": _p("tasks", "nav", "自动化", "Automation"),
     "token_usage": _p("token_usage", "nav", "Token 统计", "Token usage"),
     # --- settings (nav.settings) — listed & default-selected for new users ---

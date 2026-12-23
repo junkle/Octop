@@ -56,13 +56,14 @@ export default function SubagentPickerPopover({
           : t("chat.subagentPickerManage")
       }
       footerMuted={remoteManaged}
-      onFooterClick={() => {
+      managementPath="/personalization/subagents"
+      onFooterClick={(path) => {
         if (remoteManaged) {
           message.info(t("chat.remoteExpert.manageToast"));
           return;
         }
         onNavigateAway?.();
-        navigate("/personalization/subagents");
+        navigate(path);
       }}
       renderItem={(subagent) => {
         const active = selectedSlugs.includes(subagent.slug);

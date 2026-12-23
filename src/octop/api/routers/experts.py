@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from octop.api.common.agent import apply_agent_audience, require_agent_owner_row, user_owns_agent
 from octop.api.common.agent_runtime import AgentRuntimeFields, persisted_agent_settings
 from octop.api.common.validators import assert_user_backend_root_dirs
-from octop.api.deps import current_user, get_server
+from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.agents.experts.avatar import (
     avatar_etag,
     display_published_expert_icon_url,
@@ -681,7 +681,7 @@ async def get_published_expert(
 async def publish_agent_expert(
     agent_id: str,
     body: PublishExpertBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Snapshot an owned agent workspace into a globally installable expert template."""
@@ -717,7 +717,7 @@ async def publish_agent_expert(
 async def refresh_published_expert(
     expert_id: str,
     body: RefreshPublishedExpertBody | None = None,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Replace a published snapshot using its still-owned source agent workspace."""
@@ -761,7 +761,7 @@ async def refresh_published_expert(
 )
 async def unpublish_expert(
     expert_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> Response:
     """Remove a published expert's listing and snapshot without deleting installed forks."""
@@ -778,7 +778,7 @@ async def unpublish_expert(
 async def install_published_expert(
     expert_id: str,
     body: InstallPublishedExpertBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Create a private agent and seed it from the immutable published snapshot."""
@@ -947,7 +947,7 @@ async def get_expert_hub_item(
 async def install_expert_hub_item(
     slug: str,
     body: FromExpertBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Create an agent from an octop.cloud market expert package."""
@@ -1081,7 +1081,7 @@ async def get_expert(
 async def create_agent_from_expert(
     expert_id: str,
     body: FromExpertBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Create an agent with the expert template workspace files."""

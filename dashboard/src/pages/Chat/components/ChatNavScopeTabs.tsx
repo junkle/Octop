@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import cx from "classnames";
 import { Plus } from "lucide-react";
-import { CHAT_NAV_SCOPES, type ChatNavScope } from "../utils/chatNavScope";
+import type { ChatNavScope } from "../utils/chatNavScope";
 import styles from "../index.module.less";
 
 const NAV_SCOPE_LABELS: Record<
@@ -93,9 +93,17 @@ export function ChatNavScopeEmpty({
   onCreate,
 }: {
   scope: ChatNavScope;
-  onCreate: () => void;
+  onCreate?: () => void;
 }) {
   const { t } = useTranslation();
+  if (!onCreate)
+    return (
+      <div className={styles.sessionEmptyAgents}>
+        <p className={styles.sessionEmptyAgentsText}>
+          {t("chat.noAssignedExperts")}
+        </p>
+      </div>
+    );
   const meta = NAV_SCOPE_LABELS[scope];
   const action = NAV_SCOPE_CREATE[scope];
   return (
@@ -121,16 +129,18 @@ export function ChatNavScopeEmpty({
 
 /** Expert / team / cloud switch under the chat nav search box. */
 export default function ChatNavScopeTabs({
+  scopes,
   value,
   onChange,
 }: {
+  scopes: readonly ChatNavScope[];
   value: ChatNavScope;
   onChange: (scope: ChatNavScope) => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className={styles.sessionScopeTabs} role="tablist">
-      {CHAT_NAV_SCOPES.map((scope) => {
+      {scopes.map((scope) => {
         const meta = NAV_SCOPE_LABELS[scope];
         const selected = value === scope;
         return (

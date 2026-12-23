@@ -120,13 +120,14 @@ export default function ExpertPickerPopover({
           : t("chat.expertPickerManage")
       }
       footerMuted={remoteManaged}
-      onFooterClick={() => {
+      managementPath="/experts"
+      onFooterClick={(path) => {
         if (remoteManaged) {
           message.info(t("chat.remoteExpert.manageToast"));
           return;
         }
         onNavigateAway?.();
-        navigate("/experts");
+        navigate(path);
       }}
       beforeFooter={
         hiddenAgents.length > 0 ? (

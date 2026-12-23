@@ -1,6 +1,8 @@
 import { Button, Result, Spin } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import { useCurrentUser } from "../../../hooks/useCurrentUser";
+import { navAllowed } from "../../../utils/permissions";
 import { OctopEmptyMascot } from "../../../components/EmptyState";
 import type { OctopAgent } from "../../../context/AgentContext";
 import {
@@ -25,6 +27,8 @@ export default function AgentNotReadyScreen({
   canConfigureModels = true,
 }: AgentNotReadyScreenProps) {
   const { t } = useTranslation();
+  const user = useCurrentUser();
+  const canManageExperts = navAllowed(user, "experts");
   const navigate = useNavigate();
 
   if (loading) {
@@ -43,16 +47,26 @@ export default function AgentNotReadyScreen({
             <OctopEmptyMascot className={styles.noAgentsEmptyMascot} />
           </div>
           <h1 className={styles.noAgentsEmptyTitle}>
-            {t("chat.noAgentsTitle")}
+            {t(
+              canManageExperts
+                ? "chat.noAgentsTitle"
+                : "chat.noAssignedExperts",
+            )}
           </h1>
-          <p className={styles.noAgentsEmptyHint}>{t("chat.noAgentsHint")}</p>
-          <Button
-            type="primary"
-            size="large"
-            onClick={() => navigate("/experts")}
-          >
-            {t("chat.createExpert")}
-          </Button>
+          {canManageExperts && (
+            <>
+              <p className={styles.noAgentsEmptyHint}>
+                {t("chat.noAgentsHint")}
+              </p>
+              <Button
+                type="primary"
+                size="large"
+                onClick={() => navigate("/experts")}
+              >
+                {t("chat.createExpert")}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     );
@@ -70,6 +84,9 @@ export default function AgentNotReadyScreen({
   const errorText = formatAgentError(agent.last_error, t);
   const isModelError = isAgentModelConfigError(agent.last_error);
   const disconnected = Boolean(agent.bridge && agent.bridge_disconnected);
+  const canManage = disconnected
+    ? navAllowed(user, "bridge")
+    : canManageExperts;
 
   /**
    * "No model configured" reaches us as an agent start failure, so this screen
@@ -124,9 +141,14 @@ export default function AgentNotReadyScreen({
             : "info"
         }
         title={title}
-        subTitle={subTitle}
+        subTitle={
+          !canManage &&
+          (disconnected || state === "stopped" || state === "created")
+            ? t("chat.contactExpertAdmin")
+            : subTitle
+        }
         extra={
-          disconnected ? (
+          !canManage ? null : disconnected ? (
             <Button type="primary" onClick={() => navigate("/bridge")}>
               {t(
                 agent.bridge_inbound

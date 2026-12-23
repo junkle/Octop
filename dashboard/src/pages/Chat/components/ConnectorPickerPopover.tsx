@@ -84,9 +84,10 @@ export default function ConnectorPickerPopover({
       width="narrow"
       footerIcon={<Settings2 size={15} aria-hidden />}
       footerLabel={t("connectors.manageConnectors")}
-      onFooterClick={() => {
+      managementPath="/connectors"
+      onFooterClick={(path) => {
         onNavigateAway?.();
-        navigate("/connectors");
+        navigate(path);
       }}
       renderItem={(connector) => {
         const active = selectedConnectors.includes(connector.mcp_server_name);

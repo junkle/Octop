@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { canAccessPath } from "../../utils/permissions";
 import { Search } from "lucide-react";
 import cx from "classnames";
 import { useFilteredList } from "../../hooks/useFilteredList";
@@ -18,7 +20,8 @@ interface SearchablePickerPanelProps<T> {
   renderGroupHeader?: (key: string, firstItem: T) => ReactNode;
   footerIcon: ReactNode;
   footerLabel: string;
-  onFooterClick: () => void;
+  managementPath: string;
+  onFooterClick: (path: string) => void;
   /** Soften the footer (e.g. remote-bridge “edit on peer” hint). */
   footerMuted?: boolean;
   /** Optional row(s) rendered between the list and the primary footer. */
@@ -36,10 +39,12 @@ export default function SearchablePickerPanel<T>({
   renderGroupHeader,
   footerIcon,
   footerLabel,
+  managementPath,
   onFooterClick,
   footerMuted = false,
   beforeFooter,
 }: SearchablePickerPanelProps<T>) {
+  const canManage = canAccessPath(useCurrentUser(), managementPath);
   const { query, setQuery, filtered } = useFilteredList(items, filterFn);
   const panelClass =
     width === "compact"
@@ -83,15 +88,17 @@ export default function SearchablePickerPanel<T>({
 
       {beforeFooter}
 
-      <button
-        type="button"
-        className={cx(styles.footer, footerMuted && styles.footerMuted)}
-        data-picker-footer=""
-        onClick={onFooterClick}
-      >
-        {footerIcon}
-        <span>{footerLabel}</span>
-      </button>
+      {canManage && (
+        <button
+          type="button"
+          className={cx(styles.footer, footerMuted && styles.footerMuted)}
+          data-picker-footer=""
+          onClick={() => onFooterClick(managementPath)}
+        >
+          {footerIcon}
+          <span>{footerLabel}</span>
+        </button>
+      )}
     </div>
   );
 }

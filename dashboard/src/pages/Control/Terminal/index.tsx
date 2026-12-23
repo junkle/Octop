@@ -271,6 +271,7 @@ export default function TerminalPage({
     agent: opsAgent,
     ensuring: opsEnsuring,
     ensureError: opsEnsureError,
+    canCreate: canCreateOps,
     retry: retryOpsEngineer,
   } = useOpsEngineer(isVisible);
   const {
@@ -568,7 +569,7 @@ export default function TerminalPage({
             agent={opsAgent}
             ensuring={opsEnsuring}
             ensureError={opsEnsureError}
-            onEnsureRetry={retryOpsEngineer}
+            onEnsureRetry={canCreateOps ? retryOpsEngineer : undefined}
             activeTerminalSessionId={activeId}
             activeTerminalSessionIndex={
               activeId ? sessionIds.indexOf(activeId) + 1 : 0

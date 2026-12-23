@@ -1,6 +1,8 @@
 import { Alert, Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { navAllowed } from "../utils/permissions";
 
 interface RemoteDisconnectBannerProps {
   connectionName?: string | null;
@@ -17,6 +19,7 @@ export default function RemoteDisconnectBanner({
 }: RemoteDisconnectBannerProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const canManageBridge = navAllowed(useCurrentUser(), "bridge");
   const name = (connectionName ?? "").trim();
   const hint = inbound
     ? name
@@ -30,15 +33,19 @@ export default function RemoteDisconnectBanner({
       type="warning"
       showIcon
       message={t("chat.remoteExpert.disconnectedTitle")}
-      description={hint}
+      description={
+        canManageBridge || inbound ? hint : t("chat.contactExpertAdmin")
+      }
       action={
-        <Button size="small" onClick={() => navigate("/bridge")}>
-          {t(
-            inbound
-              ? "chat.remoteExpert.openBridge"
-              : "chat.remoteExpert.reconnect",
-          )}
-        </Button>
+        canManageBridge && (
+          <Button size="small" onClick={() => navigate("/bridge")}>
+            {t(
+              inbound
+                ? "chat.remoteExpert.openBridge"
+                : "chat.remoteExpert.reconnect",
+            )}
+          </Button>
+        )
       }
       style={{ marginBottom: 12, ...style }}
     />

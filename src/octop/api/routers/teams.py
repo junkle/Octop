@@ -12,7 +12,7 @@ from octop.api.common.agent import (
     assert_agent_access_row,
     assert_agent_owner,
 )
-from octop.api.deps import current_user, get_server
+from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.agents.manager import AgentCreateSpec
 from octop.infra.agents.teams import (
     TEAM_KIND,
@@ -122,7 +122,7 @@ async def list_teams(
 @router.post("/teams", summary="Create an expert team")
 async def create_team(
     body: TeamCreateBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     teams = _teams(server)
@@ -203,7 +203,7 @@ async def get_team(
 async def patch_team(
     team_id: str,
     body: TeamPatchBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     _require_owned_team(server, user, team_id)
@@ -252,7 +252,7 @@ async def patch_team(
 @router.delete("/teams/{team_id}", status_code=204, summary="Delete an expert team")
 async def delete_team(
     team_id: str,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> None:
     _require_owned_team(server, user, team_id)

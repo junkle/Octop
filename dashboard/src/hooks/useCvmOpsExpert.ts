@@ -8,6 +8,8 @@
  * 创建是幂等的：同一页面生命周期内只会尝试一次。
  */
 import { useEffect, useRef, useState } from "react";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { navAllowed } from "../utils/permissions";
 
 import { knowledgeBasesApi } from "../api/modules/knowledgeBases";
 import { request } from "../api/request";
@@ -35,6 +37,7 @@ export function findCvmOpsAgent(rows: OctopAgent[]): OctopAgent | null {
 export function useCvmOpsExpert(enabled: boolean) {
   const { agents, refresh } = useAgent();
   const [agentId, setAgentId] = useState<string | null>(null);
+  const canCreate = navAllowed(useCurrentUser(), "experts");
   const [ensuring, setEnsuring] = useState(false);
   const [ensureError, setEnsureError] = useState<string | null>(null);
   const createdRef = useRef(false);
@@ -54,7 +57,7 @@ export function useCvmOpsExpert(enabled: boolean) {
       return;
     }
 
-    if (createdRef.current) return;
+    if (!canCreate || createdRef.current) return;
     createdRef.current = true;
     setEnsuring(true);
 
@@ -118,7 +121,7 @@ export function useCvmOpsExpert(enabled: boolean) {
         setEnsuring(false);
       }
     })();
-  }, [enabled, agents, refresh]);
+  }, [enabled, agents, refresh, canCreate]);
 
-  return { agentId, ensuring, ensureError };
+  return { agentId, ensuring, ensureError, canCreate };
 }

@@ -56,6 +56,7 @@ describe("ExpertPickerPopover hide shared experts", () => {
     expect(screen.getByText("共享专家甲")).toBeInTheDocument();
     expect(screen.getByText("共享专家乙")).toBeInTheDocument();
     expect(screen.getByText("我的专家")).toBeInTheDocument();
+    expect(document.querySelector("[data-picker-footer]")).toBeNull();
 
     const hideButtons = screen.getAllByRole("button", {
       name: /chat\.expertHide|Hide expert|隐藏专家/,

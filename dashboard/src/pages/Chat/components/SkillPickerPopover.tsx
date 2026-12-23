@@ -118,13 +118,14 @@ export default function SkillPickerPopover({
           : t("skills.importSkills")
       }
       footerMuted={remoteManaged}
-      onFooterClick={() => {
+      managementPath="/personalization/skills"
+      onFooterClick={(path) => {
         if (remoteManaged) {
           message.info(t("chat.remoteExpert.manageToast"));
           return;
         }
         onNavigateAway?.();
-        navigate("/personalization/skills");
+        navigate(path);
       }}
       renderItem={(skill) => {
         const label = skillDisplayName(skill);

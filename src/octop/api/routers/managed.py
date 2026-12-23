@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from octop.api.common.agent import apply_agent_audience
-from octop.api.deps import current_user, get_server
+from octop.api.deps import current_user, get_server, require_permission
 from octop.api.routers.agents import _row_dict
 from octop.infra.agents.acp.session_modes import (
     approval_for_session,
@@ -141,7 +141,7 @@ async def managed_agent_template(
 @router.post("/managed-agents", summary="Create a managed ACP agent")
 async def create_managed_agent(
     body: ManagedCreateBody,
-    user: Any = Depends(current_user),
+    user: Any = Depends(require_permission("experts")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     """Create an agent that forwards each turn to one connected ACP runner.

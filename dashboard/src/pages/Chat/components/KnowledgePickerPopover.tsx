@@ -59,13 +59,14 @@ export default function KnowledgePickerPopover({
           : t("chat.manageKnowledgeBases")
       }
       footerMuted={remoteManaged}
-      onFooterClick={() => {
+      managementPath="/knowledge-bases"
+      onFooterClick={(path) => {
         if (remoteManaged) {
           message.info(t("chat.remoteExpert.manageToast"));
           return;
         }
         onNavigateAway?.();
-        navigate("/knowledge-bases");
+        navigate(path);
       }}
       renderItem={(knowledgeBase) => {
         const active = selectedKnowledgeBaseIds.includes(knowledgeBase.id);

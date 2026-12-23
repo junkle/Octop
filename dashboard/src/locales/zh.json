@@ -1900,6 +1900,8 @@
     "disableStreamUsageAndRetry": "关闭实时 Token 并重试",
     "disableStreamUsageSuccess": "已关闭实时 Token 显示，请重试对话。",
     "disableStreamUsageFailed": "无法自动关闭，请到模型设置里关掉「聊天里显示实时 Token」。",
+    "noAssignedExperts": "暂无可用专家，请联系管理员分配。",
+    "contactExpertAdmin": "请联系管理员检查专家状态。",
     "noAgentsTitle": "还没有专家",
     "noAgentsHint": "从专家列表选择模板，快速创建你的第一个 AI 专家。",
     "noChattableAgentsHint": "你的专家暂时都不能对话，请先启用，或完成它的模型配置。",

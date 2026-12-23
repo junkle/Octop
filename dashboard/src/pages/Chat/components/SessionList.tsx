@@ -58,11 +58,7 @@ import {
   matchesNavQuery,
 } from "../utils/navSessionSearch";
 import { sortExpertsByPin } from "../utils/pinnedExpertsPrefs";
-import {
-  initialChatNavScope,
-  matchesChatNavScope,
-  type ChatNavScope,
-} from "../utils/chatNavScope";
+import { matchesChatNavScope } from "../utils/chatNavScope";
 import ChatNavScopeTabs, {
   ChatNavCreateButton,
   ChatNavScopeEmpty,
@@ -669,16 +665,12 @@ export default function SessionList({
   const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
   const editDrawerMounted = useRef(false);
   if (editAgent) editDrawerMounted.current = true;
-  const [navScope, setNavScope] = useState<ChatNavScope>(() =>
-    initialChatNavScope(
-      agents.find((agent) => agent.agent_id === activeAgentId),
-    ),
-  );
+  const navCreate = useChatNavDrawers(agents, activeAgentId);
+  const { navScope, canManageExperts } = navCreate;
   const { filterVisible, pickHidden, hide, unhide, canHide } =
     useHiddenSharedExperts();
   const { pinnedIds, isPinned, togglePin } = usePinnedExperts();
   const { mode: sortMode, setMode: setSortMode } = useExpertSort();
-  const navCreate = useChatNavDrawers();
   const [refreshingSessions, setRefreshingSessions] = useState(false);
 
   const hiddenAgents = useMemo(
@@ -876,7 +868,9 @@ export default function SessionList({
           pinned={isPinned(agent.agent_id)}
           onTogglePin={() => togglePin(agent.agent_id)}
           onEdit={
-            canEditExpertFromChat(agent) ? () => setEditAgent(agent) : undefined
+            canManageExperts && canEditExpertFromChat(agent)
+              ? () => setEditAgent(agent)
+              : undefined
           }
           liveWorkingIds={liveWorkingIds}
         />
@@ -895,7 +889,9 @@ export default function SessionList({
         pinned={isPinned(agent.agent_id)}
         onTogglePin={() => togglePin(agent.agent_id)}
         onEdit={
-          canEditExpertFromChat(agent) ? () => setEditAgent(agent) : undefined
+          canManageExperts && canEditExpertFromChat(agent)
+            ? () => setEditAgent(agent)
+            : undefined
         }
         onOpenUnread={() => {
           void openAgentUnread(
@@ -910,7 +906,7 @@ export default function SessionList({
 
   return (
     <div className={styles.sessionList}>
-      {editDrawerMounted.current ? (
+      {canManageExperts && editDrawerMounted.current ? (
         <Suspense fallback={null}>
           <ChatEditExpertDrawer
             agent={editAgent}
@@ -938,14 +934,19 @@ export default function SessionList({
         </div>
       ) : null}
 
-      <div className={styles.sessionScopeRow}>
-        <ChatNavScopeTabs value={navScope} onChange={setNavScope} />
-      </div>
+      {navCreate.scopes.length > 1 && (
+        <div className={styles.sessionScopeRow}>
+          <ChatNavScopeTabs
+            scopes={navCreate.scopes}
+            value={navScope}
+            onChange={navCreate.select}
+          />
+        </div>
+      )}
       <div className={styles.sessionCreateRow}>
-        <ChatNavCreateButton
-          scope={navScope}
-          onCreate={() => navCreate.open(navScope)}
-        />
+        {navCreate.onCreate && (
+          <ChatNavCreateButton scope={navScope} onCreate={navCreate.onCreate} />
+        )}
         <SessionRefreshButton
           busy={refreshingSessions}
           onClick={() => void refreshSessions()}
@@ -963,7 +964,9 @@ export default function SessionList({
                 ? t("common.loading")
                 : t("chat.noSearchResults", "没有匹配的会话")}
             </div>
-          ) : navScope === "experts" && unreadyExperts > 0 ? (
+          ) : canManageExperts &&
+            navScope === "experts" &&
+            unreadyExperts > 0 ? (
             <div className={styles.sessionEmptyAgents}>
               <p className={styles.sessionEmptyAgentsTitle}>
                 {t("chat.noAgentsTitle")}
@@ -980,10 +983,7 @@ export default function SessionList({
               </button>
             </div>
           ) : (
-            <ChatNavScopeEmpty
-              scope={navScope}
-              onCreate={() => navCreate.open(navScope)}
-            />
+            <ChatNavScopeEmpty scope={navScope} onCreate={navCreate.onCreate} />
           )
         ) : (
           listedAgents.map((agent) => renderAgentRow(agent, false))

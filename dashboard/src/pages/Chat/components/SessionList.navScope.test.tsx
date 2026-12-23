@@ -22,6 +22,18 @@ import { octopThreadsApi } from "../../../api/modules/octopThreads";
 import MinimalAgentSessionNav from "./MinimalAgentSessionNav";
 import SessionList from "./SessionList";
 
+const viewer = vi.hoisted(() => ({
+  role: "user",
+  permissions: ["experts", "bridge"],
+}));
+vi.mock("../../../hooks/useCurrentUser", () => ({
+  useCurrentUser: () => viewer,
+}));
+beforeEach(() => {
+  viewer.role = "user";
+  viewer.permissions = ["experts", "bridge"];
+});
+
 function agent(
   partial: Pick<OctopAgent, "agent_id" | "name"> &
     Partial<Pick<OctopAgent, "kind" | "bridge">>,
@@ -86,6 +98,72 @@ function renderList() {
   );
 }
 
+function renderMinimal() {
+  render(
+    <MemoryRouter>
+      <MinimalAgentSessionNav
+        agents={agents}
+        activeId={null}
+        activeAgentId="local-expert"
+        activeSessions={[]}
+        onSelect={() => undefined}
+        onAgentSelect={() => undefined}
+        onNewChat={() => undefined}
+        onDeleteActive={() => undefined}
+        onRenameActive={() => undefined}
+        onPinActive={() => undefined}
+        onFork={() => undefined}
+      />
+    </MemoryRouter>,
+  );
+}
+
+describe.each([
+  ["classic", renderList],
+  ["minimal", renderMinimal],
+] as const)("%s chat permissions", (_, renderNav) => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
+  });
+
+  it("keeps assigned experts and teams usable without creation controls", async () => {
+    viewer.permissions = [];
+    renderNav();
+    expect(screen.getByText("本地专家")).toBeInTheDocument();
+    expect(screen.queryByText("创建专家")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "云端" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "团队" }));
+    expect(screen.getByText("本地团队")).toBeInTheDocument();
+    expect(screen.queryByText("创建团队")).toBeNull();
+  });
+
+  it("separates workbench cloud from bridge and expert management", async () => {
+    viewer.permissions = ["experts", "cloud"];
+    renderNav();
+    expect(screen.getByText("创建专家")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "云端" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "团队" }));
+    expect(screen.getByText("创建团队")).toBeInTheDocument();
+  });
+
+  it("offers just bridge creation to bridge managers", async () => {
+    viewer.permissions = ["bridge"];
+    renderNav();
+    expect(screen.queryByText("创建专家")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "云端" }));
+    expect(screen.getByText("添加云端")).toBeInTheDocument();
+  });
+
+  it("retains the admin bypass", () => {
+    viewer.role = "admin";
+    viewer.permissions = [];
+    renderNav();
+    expect(screen.getByText("创建专家")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "云端" })).toBeInTheDocument();
+  });
+});
+
 describe("MinimalAgentSessionNav nav scopes", () => {
   beforeEach(() => {
     vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
@@ -93,23 +171,7 @@ describe("MinimalAgentSessionNav nav scopes", () => {
 
   it("filters the same expert, team, and cloud tabs", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <MinimalAgentSessionNav
-          agents={agents}
-          activeId={null}
-          activeAgentId="local-expert"
-          activeSessions={[]}
-          onSelect={() => undefined}
-          onAgentSelect={() => undefined}
-          onNewChat={() => undefined}
-          onDeleteActive={() => undefined}
-          onRenameActive={() => undefined}
-          onPinActive={() => undefined}
-          onFork={() => undefined}
-        />
-      </MemoryRouter>,
-    );
+    renderMinimal();
 
     expect(screen.getByText("本地专家")).toBeInTheDocument();
     expect(screen.getByText("云端专家")).toBeInTheDocument();

@@ -17,6 +17,11 @@ vi.mock("../../Settings/AdvancedSettings/BridgeSettings", () => ({
 import { octopThreadsApi } from "../../../api/modules/octopThreads";
 import SessionList from "./SessionList";
 
+const viewer = vi.hoisted(() => ({ role: "user", permissions: ["experts"] }));
+vi.mock("../../../hooks/useCurrentUser", () => ({
+  useCurrentUser: () => viewer,
+}));
+
 function renderList(props: { unreadyExperts?: number } = {}) {
   render(
     <MemoryRouter>
@@ -49,8 +54,22 @@ function renderList(props: { unreadyExperts?: number } = {}) {
  */
 describe("SessionList empty experts", () => {
   beforeEach(() => {
+    viewer.permissions = ["experts"];
     vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
   });
+
+  it.each([0, 1])(
+    "hides management shortcuts without grants (unready=%i)",
+    (unreadyExperts) => {
+      viewer.permissions = [];
+      renderList({ unreadyExperts });
+      expect(screen.queryByRole("tab")).toBeNull();
+      expect(screen.queryByText("创建专家")).toBeNull();
+      expect(screen.queryByText("chat.createExpert")).toBeNull();
+      expect(screen.queryByText("chat.goToExperts")).toBeNull();
+      expect(screen.getByText("chat.noAssignedExperts")).toBeInTheDocument();
+    },
+  );
 
   it("invites a first expert when the user owns none", () => {
     renderList();

@@ -45,11 +45,7 @@ import { ChatNavDrawerHost, useChatNavDrawers } from "./useChatNavDrawers";
 import { usePinnedExperts } from "../hooks/usePinnedExperts";
 import { useSessionWorkIds } from "../hooks/useSessionWorkIds";
 import { sortExpertsByPin } from "../utils/pinnedExpertsPrefs";
-import {
-  initialChatNavScope,
-  matchesChatNavScope,
-  type ChatNavScope,
-} from "../utils/chatNavScope";
+import { matchesChatNavScope } from "../utils/chatNavScope";
 import AgentUnreadBadge from "./AgentUnreadBadge";
 import ChatNavScopeTabs, {
   ChatNavCreateButton,
@@ -419,14 +415,10 @@ export default function MinimalAgentSessionNav({
   const editDrawerMounted = useRef(false);
   if (editAgent) editDrawerMounted.current = true;
   const [showingHidden, setShowingHidden] = useState(false);
-  const [navScope, setNavScope] = useState<ChatNavScope>(() =>
-    initialChatNavScope(
-      agents.find((agent) => agent.agent_id === activeAgentId),
-    ),
-  );
+  const navCreate = useChatNavDrawers(agents, activeAgentId);
+  const { navScope, canManageExperts } = navCreate;
   const { pinnedIds, isPinned, togglePin } = usePinnedExperts();
   const { mode: sortMode, setMode: setSortMode } = useExpertSort();
-  const navCreate = useChatNavDrawers();
   const { filterVisible, pickHidden, hide, unhide, canHide } =
     useHiddenSharedExperts();
   const hiddenAgents = useMemo(
@@ -762,7 +754,7 @@ export default function MinimalAgentSessionNav({
 
   return (
     <div className={cx(styles.sessionList, styles.minimalAgentNav)}>
-      {editDrawerMounted.current ? (
+      {canManageExperts && editDrawerMounted.current ? (
         <Suspense fallback={null}>
           <ChatEditExpertDrawer
             agent={editAgent}
@@ -785,14 +777,19 @@ export default function MinimalAgentSessionNav({
           aria-label={t("chat.searchSessions", "搜索会话")}
         />
       </div>
-      <div className={styles.sessionScopeRow}>
-        <ChatNavScopeTabs value={navScope} onChange={setNavScope} />
-      </div>
+      {navCreate.scopes.length > 1 && (
+        <div className={styles.sessionScopeRow}>
+          <ChatNavScopeTabs
+            scopes={navCreate.scopes}
+            value={navScope}
+            onChange={navCreate.select}
+          />
+        </div>
+      )}
       <div className={styles.sessionCreateRow}>
-        <ChatNavCreateButton
-          scope={navScope}
-          onCreate={() => navCreate.open(navScope)}
-        />
+        {navCreate.onCreate && (
+          <ChatNavCreateButton scope={navScope} onCreate={navCreate.onCreate} />
+        )}
         <SessionRefreshButton
           busy={refreshingSessions}
           onClick={() => void refreshSessions()}
@@ -809,10 +806,7 @@ export default function MinimalAgentSessionNav({
               : t("chat.noSearchResults", "没有匹配的会话")}
           </div>
         ) : (
-          <ChatNavScopeEmpty
-            scope={navScope}
-            onCreate={() => navCreate.open(navScope)}
-          />
+          <ChatNavScopeEmpty scope={navScope} onCreate={navCreate.onCreate} />
         )
       ) : null}
       {navBlocks.map((block) => {
@@ -902,7 +896,7 @@ export default function MinimalAgentSessionNav({
                 onTogglePin={() => togglePin(agent.agent_id)}
                 onNewChat={() => onNewChat(agent.agent_id)}
                 onEdit={
-                  canEditExpertFromChat(agent)
+                  canManageExperts && canEditExpertFromChat(agent)
                     ? () => setEditAgent(agent)
                     : undefined
                 }

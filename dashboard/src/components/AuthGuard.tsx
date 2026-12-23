@@ -30,7 +30,7 @@ interface AuthGuardProps {
  * When the backend is unreachable (offline / Failed to fetch), show an
  * explicit offline panel with Retry instead of mounting a blank shell.
  *
- * Auth is checked on mount and on explicit offline retry only. Do not put
+ * The initial gate runs on mount and explicit offline retry. Do not put
  * ``navigate`` in the effect deps: under ``BrowserRouter``, React Router's
  * navigate identity changes with the location, which would re-run the gate
  * on every sidebar click and flash a full-page spinner.
@@ -118,6 +118,48 @@ export default function AuthGuard({ children }: AuthGuardProps) {
       cancelled = true;
     };
   }, [retryKey]);
+
+  // Recheck grants on return without unmounting an active conversation.
+  useEffect(() => {
+    if (!authed) return;
+    let cancelled = false;
+    let pending = false;
+    const refreshGrants = async () => {
+      const token = getAuthToken();
+      if (!token || pending || document.hidden) return;
+      pending = true;
+      try {
+        const me = await authApi.me();
+        if (cancelled || token !== getAuthToken()) return;
+        setUser((previous) => {
+          if (!previous || previous.id !== me.id) return previous;
+          if (
+            previous.role === me.role &&
+            JSON.stringify(previous.permissions) ===
+              JSON.stringify(me.permissions)
+          )
+            return previous;
+          return {
+            ...previous,
+            role: me.role,
+            permissions: me.permissions,
+            allowed_backend_types: me.allowed_backend_types,
+          };
+        });
+      } catch {
+        // Temporary failure must not interrupt chat. The API checks each write.
+      } finally {
+        pending = false;
+      }
+    };
+    window.addEventListener("focus", refreshGrants);
+    document.addEventListener("visibilitychange", refreshGrants);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refreshGrants);
+      document.removeEventListener("visibilitychange", refreshGrants);
+    };
+  }, [authed]);
 
   if (offline) {
     return (
