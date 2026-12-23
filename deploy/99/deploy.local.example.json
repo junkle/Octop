@@ -1,0 +1,14 @@
+{
+  "206": {
+    "alias": "octop-test",
+    "host": "test.example.org",
+    "user": "tester",
+    "url": "https://test.example.org"
+  },
+  "99": {
+    "alias": "octop-prod",
+    "host": "prod.example.org",
+    "user": "deployer",
+    "url": "https://prod.example.org"
+  }
+}

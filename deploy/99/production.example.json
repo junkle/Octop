@@ -1,0 +1,7 @@
+{
+  "commit": "<deployed Git commit>",
+  "tag": "<upstream tag or commit>",
+  "upstream": "<upstream Git commit>",
+  "sha256": "<installed wheel SHA-256>",
+  "rollback": "<previous environment path>"
+}

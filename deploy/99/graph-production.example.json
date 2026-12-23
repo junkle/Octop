@@ -1,0 +1,11 @@
+{
+  "commit": "<theme source commit>",
+  "dashboard": "<dashboard source commit>",
+  "reader_commit": "<reader source commit>",
+  "version": "<theme version>",
+  "theme_sha256": "<theme package SHA-256>",
+  "entry": "<entry filename>",
+  "entry_sha256": "<entry SHA-256>",
+  "reader_sha256": "<reader SHA-256>",
+  "rollback": "<previous theme path>"
+}
