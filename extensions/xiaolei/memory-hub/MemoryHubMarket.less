@@ -1,0 +1,228 @@
+.xl-live {
+  .xm-nav {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .xm-map {
+    min-height: 445px;
+    display: flex;
+    position: relative;
+    align-items: stretch;
+    justify-content: space-between;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: radial-gradient(ellipse at center, #438bf211, transparent 75%),
+      radial-gradient(#638ab545 0.9px, transparent 1px);
+    background-size:
+      auto,
+      17px 17px;
+    > svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      line {
+        stroke: #92afe8;
+        stroke-width: 1.4;
+        vector-effect: non-scaling-stroke;
+      }
+    }
+  }
+  .xm-hub {
+    z-index: 1;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(145deg, #4677ea, #214bb9);
+    border-radius: 50%;
+    color: white;
+    box-shadow:
+      0 0 0 9px #3a70df13,
+      0 8px 26px #1645a433;
+    width: 124px;
+    height: 124px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    align-items: center;
+    b {
+      font-size: 17px;
+    }
+    small {
+      color: white;
+      opacity: 0.9;
+    }
+  }
+  .xm-side {
+    width: 36%;
+    display: grid;
+    grid-auto-rows: 1fr;
+    justify-items: center;
+    align-items: center;
+    z-index: 1;
+    button {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: min(90%, 170px);
+      padding: 13px 8px;
+      background: var(--panel);
+      border: 1px solid #88a4cf88;
+      box-shadow: 0 3px 8px #455f9111;
+      border-radius: 10px;
+      b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      svg {
+        color: #4276e9;
+      }
+      &:hover {
+        border-color: #396de0;
+        box-shadow: 0 0 0 3px #396de018;
+      }
+    }
+  }
+  .xm-actions {
+    justify-content: space-evenly;
+    > button {
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      background: var(--fill);
+      small {
+        font-weight: 400;
+      }
+    }
+  }
+  .xm-columns {
+    display: grid;
+    grid-template-columns: minmax(270px, 32%) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .xm-channel,
+  .xm-doc {
+    justify-content: space-between;
+    text-align: left;
+    gap: 10px;
+    span {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      color: var(--muted);
+    }
+    svg {
+      color: #4880db;
+      flex-shrink: 0;
+    }
+  }
+  .xm-docs button.xm-doc {
+    border-bottom: 1px solid var(--line);
+    padding: 10px;
+  }
+  .xe-panel + .xm-docs {
+    margin-top: 12px;
+  }
+  button.xm-row {
+    width: 100%;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid #e3e9f1;
+    padding: 8px;
+    &:hover {
+      border-color: #9db9ed;
+    }
+    &[aria-pressed="true"] {
+      background: #f0f6ff;
+      border-color: #8aaeea;
+      box-shadow: inset 3px 0 0 #3865cc;
+    }
+  }
+  .xm-row {
+    display: grid !important;
+    grid-template-columns: 1.45fr 1.15fr 0.7fr;
+    gap: 9px;
+    text-align: left;
+    padding: 4px 8px;
+    align-items: center;
+    small {
+      display: block;
+    }
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+  .xe-field button {
+    white-space: normal;
+    text-align: left;
+  }
+  @container (max-width:880px) {
+    .xm-columns {
+      grid-template-columns: 1fr;
+    }
+    .xm-nav {
+      gap: 9px;
+    }
+    .xm-map {
+      min-height: 410px;
+    }
+  }
+  @container (max-width:510px) {
+    .xm-hub {
+      width: 83px;
+      height: 83px;
+      gap: 1px;
+      b {
+        font-size: 13px;
+      }
+      small {
+        font-size: 10px;
+      }
+    }
+    .xm-side button {
+      padding: 11px 3px;
+      font-size: 12px;
+      svg {
+        display: none;
+      }
+      small {
+        font-size: 11px;
+      }
+    }
+    .xm-row {
+      padding: 4px 1px;
+      font-size: 12px;
+    }
+    .xm-nav {
+      gap: 5px;
+    }
+  }
+}
+
+.xl-live .xe-cards.xm-status {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  @media (max-width: 1080px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 620px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.xl-live .xm-check {
+  flex-wrap: wrap;
+}

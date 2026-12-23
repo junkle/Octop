@@ -1,0 +1,84 @@
+.xl-deck {
+  .xl-deck-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 12px;
+    > div {
+      flex: 1;
+      min-width: min(245px, 100%);
+      max-width: 100%;
+    }
+    b {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .xl-deck-frame {
+    position: relative;
+    overflow: hidden;
+    background: #e9edf2;
+    border: 1px solid #e1e7f0;
+    border-radius: 8px;
+    height: min(68vh, 51vw);
+    &:focus-visible {
+      outline: 2px solid #3a64c2;
+    }
+    iframe {
+      width: 1280px;
+      height: 720px;
+      max-width: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform-origin: center;
+      pointer-events: none;
+      border: 0;
+      background: white;
+      display: block;
+    }
+    &[data-zoom="true"] {
+      overflow: auto;
+      height: 68vh;
+      iframe {
+        position: static;
+        pointer-events: auto;
+      }
+    }
+  }
+  .xl-deck-values {
+    padding: 16px;
+    min-width: fit-content;
+    table {
+      border-collapse: collapse;
+      background: white;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    caption {
+      caption-side: top;
+      color: #28446f;
+      font-weight: 600;
+      text-align: left;
+      padding-bottom: 8px;
+    }
+    th,
+    td {
+      border: 1px solid #dae4f2;
+      text-align: left;
+      white-space: nowrap;
+      color: #214069;
+      padding: 8px 12px;
+    }
+    td {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  > small {
+    display: block;
+    margin-top: 6px;
+    color: #606f85;
+  }
+}

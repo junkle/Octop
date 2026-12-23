@@ -1,0 +1,39 @@
+.xl-live {
+  .xe-split {
+    grid-template-columns: minmax(0, 1fr) minmax(354px, 38%);
+  }
+  .xe-ranking button {
+    text-align: left;
+    min-height: 41px;
+    small,
+    svg {
+      flex-shrink: 0;
+    }
+  }
+  .xe-link {
+    align-self: flex-start;
+  }
+  .xe-panel h3 {
+    overflow-wrap: anywhere;
+  }
+  .xl-directory {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+    small {
+      flex-shrink: 0;
+    }
+  }
+  .xl-channel .xe-panel {
+    max-width: 960px;
+    margin: auto;
+  }
+  @container (max-width:870px) {
+    .xe-split {
+      grid-template-columns: 1fr;
+    }
+  }
+}
